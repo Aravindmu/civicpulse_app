@@ -1,0 +1,37 @@
+{
+  "uid": "municipal-kafka",
+  "title": "06 - Kafka Broker & Consumer Monitoring",
+  "tags": ["municipal", "kafka"],
+  "timezone": "browser",
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Active Kafka Brokers",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "kafka_brokers", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Consumer Group Lag",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "sum by(consumergroup, topic) (kafka_consumergroup_lag)", "legendFormat": "{{consumergroup}} - {{topic}}", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Application Kafka Events Published & Consumed",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "sum by(topic, status) (rate(municipal_kafka_events_published_total[1m]))", "legendFormat": "pub {{topic}} ({{status}})", "refId": "A"},
+        {"expr": "sum by(topic, status) (rate(municipal_kafka_events_consumed_total[1m]))", "legendFormat": "sub {{topic}} ({{status}})", "refId": "B"}
+      ]
+    }
+  ]
+}

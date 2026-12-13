@@ -1,0 +1,37 @@
+{
+  "uid": "municipal-background-tasks",
+  "title": "08 - Background Tasks & Civic Engagement",
+  "tags": ["municipal", "celery", "rewards"],
+  "timezone": "browser",
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Celery Task Duration p95 (seconds)",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by(le, task_name) (rate(municipal_celery_task_duration_seconds_bucket[5m])))", "legendFormat": "{{task_name}}", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Celery Task Failures",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "increase(municipal_celery_task_failures_total[10m])", "legendFormat": "{{task_name}}", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Snaps Submitted & Reward Points Awarded",
+      "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "sum by(status) (increase(municipal_snaps_submitted_total[1h]))", "legendFormat": "snaps {{status}}", "refId": "A"},
+        {"expr": "sum by(source) (increase(municipal_reward_points_awarded_total[1h]))", "legendFormat": "points {{source}}", "refId": "B"}
+      ]
+    }
+  ]
+}

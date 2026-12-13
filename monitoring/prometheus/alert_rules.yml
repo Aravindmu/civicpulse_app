@@ -1,0 +1,154 @@
+groups:
+  - name: service_availability
+    rules:
+      - alert: DjangoBackendDown
+        expr: up{job="django-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: django
+        annotations:
+          summary: "Django backend is unavailable"
+          description: "Prometheus cannot scrape /metrics from Django backend for more than 1 minute."
+          runbook: "docs/runbooks/django-backend-down.md"
+
+      - alert: MySQLDown
+        expr: mysql_up == 0 or up{job="mysql"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: mysql
+        annotations:
+          summary: "MySQL database is down"
+          description: "MySQL exporter reports mysql_up == 0."
+          runbook: "docs/runbooks/database-down.md"
+
+      - alert: MongoDBDown
+        expr: mongodb_up == 0 or up{job="mongodb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: mongodb
+        annotations:
+          summary: "MongoDB is down"
+          description: "MongoDB exporter reports mongodb_up == 0."
+          runbook: "docs/runbooks/database-down.md"
+
+      - alert: RedisDown
+        expr: redis_up == 0 or up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "Redis exporter reports redis_up == 0."
+          runbook: "docs/runbooks/redis-down.md"
+
+      - alert: KafkaBrokerDown
+        expr: up{job="kafka"} == 0 or kafka_brokers < 1
+        for: 1m
+        labels:
+          severity: critical
+          service: kafka
+        annotations:
+          summary: "Kafka broker is unavailable"
+          description: "Kafka exporter reports fewer than 1 active broker."
+          runbook: "docs/runbooks/kafka-lag.md"
+
+  - name: application_performance
+    rules:
+      - alert: HighDjango5xxErrorRate
+        expr: |
+          (
+            sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(django_http_responses_total_by_status_total[5m])), 0.001)
+          ) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+          service: django
+        annotations:
+          summary: "High Django HTTP 5xx error rate (>5%)"
+          description: "More than 5% of API responses returned HTTP 5xx over the last 5 minutes."
+          runbook: "docs/runbooks/django-high-errors.md"
+
+      - alert: HighDjangoLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(django_http_requests_latency_seconds_by_view_method_bucket[5m])) by (le)
+          ) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          service: django
+        annotations:
+          summary: "Django p95 API latency exceeds 1.5s"
+          description: "95th percentile request latency has been above 1.5 seconds for 5 minutes."
+          runbook: "docs/runbooks/django-high-errors.md"
+
+      - alert: KafkaConsumerLagHigh
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag) > 100
+        for: 3m
+        labels:
+          severity: warning
+          service: kafka
+        annotations:
+          summary: "Kafka consumer lag exceeds 100 messages"
+          description: "Consumer group {{ $labels.consumergroup }} on topic {{ $labels.topic }} has lag {{ $value }}."
+          runbook: "docs/runbooks/kafka-lag.md"
+
+      - alert: CeleryTaskFailuresHigh
+        expr: increase(municipal_celery_task_failures_total[10m]) > 5
+        for: 2m
+        labels:
+          severity: warning
+          service: celery
+        annotations:
+          summary: "Background Celery jobs failing repeatedly"
+          description: "More than 5 Celery task failures occurred in the last 10 minutes."
+          runbook: "docs/runbooks/celery-failures.md"
+
+  - name: infrastructure_resources
+    rules:
+      - alert: HighHostCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "Host CPU usage above 85%"
+          description: "Host CPU utilization is {{ printf \"%.1f\" $value }}%."
+
+      - alert: CriticalHostMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 3m
+        labels:
+          severity: critical
+          service: host
+        annotations:
+          summary: "Host memory usage critically high (>90%)"
+          description: "Available host memory is below 10%."
+
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "Disk space below 15%"
+          description: "Filesystem {{ $labels.mountpoint }} has less than 15% free space."
+
+      - alert: ContainerRestarting
+        expr: increase(container_restart_count{name!=""}[15m]) > 2
+        for: 1m
+        labels:
+          severity: informational
+          service: docker
+        annotations:
+          summary: "Container restarted multiple times"
+          description: "Container {{ $labels.name }} restarted more than twice in 15 minutes."

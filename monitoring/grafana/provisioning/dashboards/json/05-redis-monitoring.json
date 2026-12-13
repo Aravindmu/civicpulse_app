@@ -1,0 +1,46 @@
+{
+  "uid": "municipal-redis",
+  "title": "05 - Redis Performance",
+  "tags": ["municipal", "redis"],
+  "timezone": "browser",
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Redis Up",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "redis_up", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Connected Clients",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "redis_connected_clients", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Memory Used (MB)",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "redis_memory_used_bytes / 1048576", "legendFormat": "Used MB", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Commands/sec & Cache Hits/Misses",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "rate(redis_commands_processed_total[1m])", "legendFormat": "Commands/sec", "refId": "A"},
+        {"expr": "rate(redis_keyspace_hits_total[1m])", "legendFormat": "Hits/sec", "refId": "B"},
+        {"expr": "rate(redis_keyspace_misses_total[1m])", "legendFormat": "Misses/sec", "refId": "C"}
+      ]
+    }
+  ]
+}

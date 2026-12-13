@@ -1,0 +1,9 @@
+{
+  "name": "CivicPulse Municipal Platform",
+  "short_name": "CivicPulse",
+  "description": "Smart Municipal Management, Citizen Engagement, Snap & Contribute & Rewards Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e"
+}
